@@ -130,6 +130,11 @@ test('an open door or window gives a sign on the room, and the open ones are fir
   assert.deepEqual(await rows(), ['Patio DoorOpen', 'Left WindowNo signal', 'Right WindowClosed']);
   await set('patio_door', 'off'); assert.equal((await sign('Living Room')).label, null); assert.deepEqual(await calls(), []); await page.close();
 });
+test('a sensor that becomes a door sensor later appears', { skip }, async () => {
+  const { page } = await open(4, 'computer', '&layout=computer'), id = 'binary_sensor.bathroom_hatch', found = () => page.evaluate(() => card.rooms.find((r) => r.key === 'bathroom').openings.length);
+  await page.evaluate((id) => { home.put(id, 'off'); home.register(id, { area_id: 'bathroom' }, 'Hatch'); push(); }, id); assert.equal(await found(), 0);
+  await page.evaluate((id) => { home.put(id, 'off', { device_class: 'door' }); push(); }, id); assert.equal(await found(), 1); await page.close();
+});
 test('the layout follows the device', { skip }, async () => {
   for (const [layout, options] of [['phone', { hasTouch: true, isMobile: true }], ['wall', { hasTouch: true, isMobile: true }], ['computer', {}]]) { const x = await open(8, layout, '', options); assert.equal(await x.kind(), layout); await x.page.close(); }
 });

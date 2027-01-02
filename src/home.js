@@ -115,7 +115,7 @@ export function findRooms(hass, config) {
     const warm = (area && area.temperature_entity_id) || of('sensor').find((id) => attr(id).device_class === 'temperature');
     return {
       key: room.key, picture: room.picture, grow: room.grow, area: area ? area.area_id : null, name: room.name || (area && area.name) || title(room.key),
-      lights, entry, fans, acs, curtains, tvs: media.filter((m) => m.tv), speakers: media.filter((m) => !m.tv), openings, temperature: warm && state(warm) ? warm : null,
+      lights, entry, fans, acs, curtains, tvs: media.filter((m) => m.tv), speakers: media.filter((m) => !m.tv), openings, sensors: of('binary_sensor'), temperature: warm && state(warm) ? warm : null,
     };
   });
 }

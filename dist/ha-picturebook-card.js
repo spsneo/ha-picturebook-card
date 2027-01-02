@@ -769,7 +769,7 @@ function findRooms(hass, config) {
     const warm = (area && area.temperature_entity_id) || of('sensor').find((id) => attr(id).device_class === 'temperature');
     return {
       key: room.key, picture: room.picture, grow: room.grow, area: area ? area.area_id : null, name: room.name || (area && area.name) || title(room.key),
-      lights, entry, fans, acs, curtains, tvs: media.filter((m) => m.tv), speakers: media.filter((m) => !m.tv), openings, temperature: warm && state(warm) ? warm : null,
+      lights, entry, fans, acs, curtains, tvs: media.filter((m) => m.tv), speakers: media.filter((m) => !m.tv), openings, sensors: of('binary_sensor'), temperature: warm && state(warm) ? warm : null,
     };
   });
 }
@@ -1034,16 +1034,19 @@ class PictureBookCard extends HTMLElement {
 
   set hass(h) {
     const old = this._hass; this._hass = h; if (!this.config) return;
-    const moved = !old || ['areas', 'devices', 'entities'].some((k) => old[k] !== h[k]) || this.missing !== this.count(h);
+    const moved = !old || ['areas', 'devices', 'entities'].some((k) => old[k] !== h[k]) || this.missing !== this.count(h) || this.sensors.some((id) => this.kindIn(old, id) !== this.kindIn(h, id));
     if (moved) this.find();
     if (moved || this.ids.some((id) => old.states[id] !== h.states[id])) this.draw();
   }
   get hass() { return this._hass; }
   /* Entities can arrive after the first picture, for example when Home Assistant starts. */
   count(h) { let n = 0; for (const id in h.states) n += 1; return n; }
+  /* "Show as" in Home Assistant can make a sensor a door or window sensor later. */
+  kindIn(h, id) { const s = h.states[id]; return s && s.attributes.device_class; }
   find() {
     const h = this._hass; this.missing = this.count(h); this.rooms = findRooms(h, this.config);
     this.weather = this.config.weather || Object.keys(h.states).find((id) => id.startsWith('weather.'));
+    this.sensors = this.rooms.flatMap((r) => r.sensors);
     this.ids = [...watched(this.rooms), 'sun.sun', this.weather].filter(Boolean);
   }
 
