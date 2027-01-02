@@ -27,9 +27,10 @@ test('door and window sensors are found. Other sensors and groups of the same se
     const add = (id, device_class, name, more = {}) => { h.put(id, 'off', { device_class, ...more }); h.register(id, { area_id: 'bathroom' }, name); };
     add('binary_sensor.a', 'opening', 'Roof Window'); add('binary_sensor.b', 'opening', 'Hatch'); add('binary_sensor.c', 'motion', 'Motion'); add('binary_sensor.d', undefined, 'Window Battery'); add('binary_sensor.e', 'opening', 'All', { entity_id: ['binary_sensor.a', 'binary_sensor.b'] });
   });
-  assert.deepEqual(r.bathroom.openings.map((o) => [o.name, o.window]), [['Roof Window', true], ['Hatch', false]]);
-  assert.deepEqual(r.living_room.openings.map((o) => [o.name, o.window]), [['Front Door', false], ['Window', true]]);
+  assert.deepEqual(r.bathroom.openings.map((o) => [o.name, o.kind]), [['Roof Window', 'window'], ['Hatch', 'door']]);
+  assert.deepEqual(r.living_room.openings.map((o) => [o.name, o.kind]), [['Front Door', 'door'], ['Window', 'window']]);
 });
+test('only the garage drawing has a garage door', () => assert.equal(rooms(14).garage.openings[0].kind, 'roller'));
 test('hidden, settings and copied entities stay out', () => {
   const r = rooms(4, (h) => {
     h.entities['light.kitchen_pendant'].hidden = true; h.entities['light.bathroom_mirror'].entity_category = 'config';

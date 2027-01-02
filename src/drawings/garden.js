@@ -2,6 +2,7 @@ export default {
   width: 132,
   color: 'green',
   repeat: true,
+  gate: true,
   art: `
     <path d="M2 222v-62l6-8 6 8v62z" class="dark"/>
     <path d="M18 222v-62l6-8 6 8v62z" class="dark"/>

@@ -10,11 +10,20 @@ const folds = (x, y, w, h, n, cls) => Array.from({ length: n }, (_, i) => box((x
 
 /* One side of an open curtain. `way` is 1 for the left side and -1 for the right side. */
 const drape = (x, y, h, way) => `M${x} ${y}h${16 * way}q${-2 * way} ${h / 2} ${-10 * way} ${h}h${-6 * way}z`;
-/* An open window: its left half turns into the room. */
-const sash = ([x, y, w, h]) => { const a = w * 0.36, b = h * 0.09; return `<g class="sash"><path d="M${x} ${y}l${a} ${-b}v${h + 2 * b}l${-a} ${-b}z" class="light"/><path d="M${x + 5} ${y + 4}l${a - 9} ${-b * 0.75}v${h - 8 + b * 1.5}l${9 - a} ${-b * 0.75}z" class="glass"/></g>`; };
-const glass = ([x, y, w, h], curtains, breeze) => {
+/* What you see through an open window or a garage door that is up. */
+const outside = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="out"/><path d="M${x} ${y + h * 0.74}q${w * 0.3} ${-h * 0.26} ${w * 0.56} ${-h * 0.06}t${w * 0.44} ${-h * 0.08}V${y + h}H${x}z" class="hill"/>`;
+/* One half of a window that a sensor watches. */
+const leaf = (x, y, w, h) => box(x, y, w, h, 4, 'light') + box(x + 4, y + 4, w - 8, h - 8, 2, 'glass');
+const panel = (x, y, w, h) => box(x, y, w, h, 2, 'main') + box(x + w * 0.19, y + 12, w * 0.62, h * 0.34, 4, 'glass') + box(x + w * 0.19, y + h * 0.52, w * 0.62, h * 0.37, 3, 'tint') + `<circle cx="${x + w * 0.88}" cy="${y + h * 0.57}" r="4" class="pop"/>`;
+const post = (x) => `<path d="M${x} 222v-62l6-8 6 8v62z" class="dark"/>`, rails = (x, w) => box(x, 172, w, 5, 0, 'dark') + box(x, 202, w, 5, 0, 'dark');
+
+/* A drawing without a window or a door gets one beside the furniture, when the room has a sensor for it. */
+const own = (d, kind) => d.art.includes(`[[${kind} `) || !!(d.swap && d.swap[kind]);
+const extras = (d, has) => ({ window: has.window && !d.gate && !own(d, 'window') ? 88 : 0, door: has.door && !own(d, 'door') ? (d.gate ? 64 : 90) : 0 });
+export const widthOf = (picture, has) => { const d = drawingOf(picture), more = extras(d, has); return d.width + more.window + more.door; };
+const glass = ([x, y, w, h], curtains, breeze, watched) => {
   const X = x + 4, Y = y + 4, W = w - 8, K = h - 8, R = X + W;
-  return box(x, y, w, h, 6, 'light') + box(X, Y, W, K, 3, 'glass') + (!curtains ? '' : `
+  return box(x, y, w, h, 6, 'light') + box(X, Y, W, K, 3, 'glass') + (watched ? box(X + W / 2 - 2.5, Y, 5, K, 0, 'light') + `<g class="view">${outside(X, Y, W, K)}</g>` : '') + (!curtains ? '' : `
     ${breeze ? '' : `<g class="at-open"><path d="${drape(X, Y, K, 1)}${drape(R, Y, K, -1)}" class="cloth"/></g>`}
     <g class="at-sheer">${box(X, Y, W, K, 0, 'net')}${folds(X, Y, W, K, 5, 'cloth')}</g>
     <g class="at-closed">${box(X, Y, W, K, 0, 'cloth')}${folds(X, Y, W, K, 4, 'fold')}</g>`);
@@ -32,9 +41,9 @@ const layer = (W, [x, y, w, h], cls, inner, style = '') => `<span class="layer $
 /* On the wall and the computer the fan of a room hangs between the name and the temperature, so it never covers them. */
 export const FAN = `<span class="hang" aria-hidden="true"><span class="hung"><svg viewBox="0 0 84 18"><g class="fan"><path d="M42 -300V6" class="line"/>${box(33, 4, 18, 9, 4, 'dark')}<ellipse cx="42" cy="9" rx="42" ry="6" class="dark blur"/></g></svg><span class="layer blades"><svg viewBox="0 0 84 18"><path d="M34 9l-30-4v6zM50 9l30-4v6z" class="dark"/></svg></span></span></span>`;
 
-/* `has` says what the room has: { fan, tv, curtains, lights, opens }. Other parts stay out of the picture. */
+/* `has` says what the room has: { fan, tv, curtains, lights, window, door, roller }; the last three are sensors. Other parts stay out of the picture. */
 export function artHtml(picture, has) {
-  const d = drawingOf(picture), W = d.width, layers = []; let glows = 0;
+  const d = drawingOf(picture), W = widthOf(picture, has), more = extras(d, has), layers = []; let glows = 0;
   const parts = {
     fan: ([x]) => {
       if (!has.fan || has.noFan) return '';
@@ -43,15 +52,30 @@ export function artHtml(picture, has) {
       return `<g class="fan"><path d="M${x} -900V30" class="line"/>${box(x - 9, 28, 18, 9, 4, 'dark')}<ellipse cx="${x}" cy="33" rx="${BLADES}" ry="6" class="dark blur"/></g>`;
     },
     window: (n) => {
+      if (has.window) {
+        const [x, y, w, h] = n, half = w / 2;
+        layers.push(layer(W, [x, y, half, h], 'sash left', leaf(x, y, half, h)), layer(W, [x + half, y, half, h], 'sash right', leaf(x + half, y, half, h)));
+      }
       if (has.curtains) {
         const X = n[0] + 4, Y = n[1] + 4, W2 = (n[2] - 8) / 2, K = n[3] - 8, M = X + W2;
         /* The cloth that slides while the curtain opens or closes. */
         [['left', X], ['right', M]].forEach(([side, x]) => layers.push(layer(W, [x, Y, W2, K], 'slide ' + side, box(x, Y, W2, K, 0, 'cloth') + folds(x, Y, W2, K, 3, 'fold'))));
-        /* An open curtain moves a little in the air of the fan. */
-        if (has.fan) [['left', X, 1], ['right', M + W2 - 16, -1]].forEach(([side, x, way]) => layers.push(layer(W, [x, Y, 16, K], 'at-open billow ' + side, `<path d="${drape(way > 0 ? x : x + 16, Y, K, way)}" class="cloth"/>`)));
+        /* An open curtain moves a little in the air of the fan or of an open window. */
+        if (has.fan || has.window) [['left', X, 1], ['right', M + W2 - 16, -1]].forEach(([side, x, way]) => layers.push(layer(W, [x, Y, 16, K], 'at-open billow ' + side, `<path d="${drape(way > 0 ? x : x + 16, Y, K, way)}" class="cloth"/>`)));
       }
-      return glass(n, has.curtains, has.fan) + (has.opens ? sash(n) : '');
+      return glass(n, has.curtains, has.fan || has.window, has.window);
     },
+    door: ([x, y, w, h]) => {
+      const inner = [x + 6, y + 6, w - 12, h - 6];
+      if (has.door) layers.push(layer(W, inner, 'swing left', panel(...inner)));
+      return box(x, y, w, h, 5, 'dark') + (has.door ? box(...inner, 0, 'through') + `<path d="M${x + 6} 222h${w - 12}l14 20H${x - 2}z" class="spill"/>` : panel(...inner));
+    },
+    gate: ([x]) => {
+      const inner = [x + 14, 158, 38, 60], [X, Y, w, h] = inner;
+      layers.push(layer(W, inner, 'swing left', box(X, Y, w, h, 3, 'main') + [1, 2, 3].map((i) => box(X + w * i / 4 - 1.5, Y + 6, 3, h - 12, 1, 'light')).join('')));
+      return post(x + 2) + post(x + 52);
+    },
+    roller: ([x, y, w, h]) => `${has.roller ? outside(x, y, w, h) : ''}<g class="roller">${box(x, y, w, h, 3, 'light')}${Array.from({ length: 6 }, (_, i) => box(x, y + 20 + i * 20, w, 2.5, 0, 'tint')).join('')}</g>`,
     screen: (n) => {
       const [x, y, w, h] = n, r = Math.min(5, h / 7);
       if (has.tv) {
@@ -70,8 +94,14 @@ export function artHtml(picture, has) {
   };
   /* Leaves move in the air of the fan. Their path starts at the stem, so they turn around that point. */
   const leaves = (path, x, y) => { if (!has.fan) return path; layers.push(layer(W, [x - 40, y - 66, 80, 66], 'leaves', path, `--d:${-(x % 7) / 2}s`)); return ''; };
-  const art = d.art.replace(/<path d="M(\d+) (\d+)[^"]*" class="plant"\/>/g, (path, x, y) => leaves(path, +x, +y)).replace(/\[\[(\w+) ([^\]]*)\]\]/g, (m, name, raw) => parts[name](raw.trim().split(/\s+/).map(Number), raw.trim()));
+  let raw = d.art; for (const kind in d.swap || {}) if (has[kind]) raw = raw.replace(...d.swap[kind]);
+  const draw = (text) => text.replace(/<path d="M(\d+) (\d+)[^"]*" class="plant"\/>/g, (path, x, y) => leaves(path, +x, +y)).replace(/\[\[(\w+) ([^\]]*)\]\]/g, (m, name, raw) => parts[name](raw.trim().split(/\s+/).map(Number), raw.trim()));
+  const art = draw(raw);
   const side = (html, tag, move) => (d.repeat ? [-1, 1].map((n) => `<${tag} ${move(n)}>${html}</${tag}>`).join('') : '');
+  /* A fence goes on beside the gate. In its copies there is no second gate. */
+  const gap = d.gate && more.door ? post(d.width + 2) + post(d.width + 18) + post(d.width + 34) + post(d.width + 50) + rails(d.width, 64) : '', string = gap && `<path d="M${d.width} 66q32 14 64-4" class="line"/>`;
+  const copy = layers.join('');
+  const beside = (more.window ? parts.window([d.width + 6, 66, 60, 76]) : '') + (!more.door ? '' : d.gate ? parts.gate([d.width]) + string : parts.door([d.width + more.window + 2, 82, 76, 140]));
   const moving = layers.join('');
-  return `<div class="art" style="--r:${W / H};--w:${W}" aria-hidden="true"><svg class="still" viewBox="0 0 ${W} ${H}">${box(-3000, FLOOR, 6000 + W, 900, 0, 'floor')}${side(art, 'g', (n) => `transform="translate(${n * W} 0)"`)}${art}</svg>${side(moving, 'span', (n) => `class="copy" style="left:${n * 100}%"`)}${moving}</div>`;
+  return `<div class="art" style="--r:${W / H};--w:${W}" aria-hidden="true"><svg class="still" viewBox="0 0 ${W} ${H}">${box(-3000, FLOOR, 6000 + W, 900, 0, 'floor')}${side(art + gap + string, 'g', (n) => `transform="translate(${n * W} 0)"`)}${art}${beside}</svg>${side(copy, 'span', (n) => `class="copy" style="left:${n * 100}%"`)}${moving}</div>`;
 }

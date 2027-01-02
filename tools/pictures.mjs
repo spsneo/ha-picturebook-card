@@ -44,6 +44,9 @@ const base = `http://localhost:${server.address().port}/demo/index.html`, browse
   await page.clock.pauseAt(new Date('2027-05-14T17:40:01'));
   /* Time stands still. Each frame moves it 100 ms, so the movement is even on a slow computer too. */
   let n = 0;
+  /* All doors and windows are closed at first. Some open during the day and close in the evening. */
+  const turn = async (names, state) => { await page.evaluate(([names, state]) => { names.forEach((id) => home.put('binary_sensor.' + id, state)); push(); }, [names, state]); };
+  const sensors = await page.evaluate(() => Object.keys(home.states).filter((id) => id.startsWith('binary_sensor.')).map((id) => id.slice(14))); await turn(sensors, 'off'); await page.clock.runFor(3000); await page.waitForTimeout(1600); /* the style changes use real time here */
   const run = async (ms) => {
     for (let t = 0; t < ms; t += 100) {
       await page.clock.runFor(100);
@@ -56,7 +59,9 @@ const base = `http://localhost:${server.address().port}/demo/index.html`, browse
     await page.evaluate(([x, y]) => { dot.style.left = x + 'px'; dot.style.top = y + 'px'; dot.style.opacity = 1; }, [x, y]); await run(300);
     await page.mouse.click(x, y); await run(200); await page.evaluate(() => { dot.style.opacity = 0; });
   };
-  await run(1200); await tap('Open Living Room'); await run(900); await tap('Ceiling'); await run(500); await tap('Closed'); await run(1000); await tap('Back to home'); await run(1000);
+  await run(1200); await tap('Open Living Room'); await run(900); await tap('Ceiling'); await run(500); await tap('Closed'); await run(1000); await tap('Back to home'); await run(700);
+  for (const id of ['bathroom_window', 'living_room_right_window', 'laundry_side_door', 'office_window']) { await turn([id], 'on'); await run(400); }
+  await run(1800); await turn(sensors, 'off'); await run(1500);
   await page.clock.setSystemTime(new Date('2027-05-14T21:10:00'));
   await page.evaluate(() => { home.put('sun.sun', 'below_horizon'); home.put('weather.home', 'clear-night', { temperature: 12 }); push(); }); await run(1400);
   await tap('Bedroom lights'); await run(700); await tap('Dining Room lights'); await run(700); await tap('Living Room lights'); await run(1800);

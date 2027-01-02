@@ -111,7 +111,7 @@ export function findRooms(hass, config) {
     const contacts = of('binary_sensor').filter((id) => OPENING.includes(attr(id).device_class));
     /* A group repeats sensors that are already in the room. */
     const openings = contacts.filter((id) => { const m = list(attr(id).entity_id); return !m.length || !m.every((x) => contacts.includes(x)); })
-      .map((id) => { const kind = attr(id).device_class, n = nameOf(hass, id, area, ''), window = kind === 'window' || (kind === 'opening' && /window|skylight/i.test(n)); return { id, name: n || (window ? 'Window' : 'Door'), window }; });
+      .map((id) => { const kind = attr(id).device_class, n = nameOf(hass, id, area, ''), what = kind === 'window' || (kind === 'opening' && /window|skylight/i.test(n)) ? 'window' : kind === 'garage_door' && room.picture === 'garage' ? 'roller' : 'door'; return { id, name: n || (what === 'window' ? 'Window' : 'Door'), kind: what }; });
     const warm = (area && area.temperature_entity_id) || of('sensor').find((id) => attr(id).device_class === 'temperature');
     return {
       key: room.key, picture: room.picture, grow: room.grow, area: area ? area.area_id : null, name: room.name || (area && area.name) || title(room.key),

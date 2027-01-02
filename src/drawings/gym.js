@@ -1,6 +1,8 @@
 export default {
   width: 272,
   color: 'orange',
+  /* A window takes the place of the mirror. */
+  swap: { window: [/<rect x="18" y="62"[^]*?class="glass"\/>/, '[[window 24 62 90 66]]'] },
   art: `
     [[fan 130]]
     <rect x="18" y="62" width="104" height="66" rx="6" class="light"/>

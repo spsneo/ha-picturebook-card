@@ -1,6 +1,8 @@
 export default {
   width: 212,
   color: 'yellow',
+  /* A window takes the place of the wall cupboard. */
+  swap: { window: ['<rect x="12" y="66" width="58" height="40" rx="4" class="dark"/>', '[[window 8 62 50 60]]'] },
   art: `
     [[fan 136]]
     <rect x="12" y="66" width="58" height="40" rx="4" class="dark"/>

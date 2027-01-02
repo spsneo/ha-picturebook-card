@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { PICTURES } from '../src/home.js';
 
 let chromium; try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch (e) { /* skipped below */ }
 const skip = chromium ? false : 'Playwright is not installed';
@@ -50,7 +51,8 @@ const faults = () => {
     if (buttons.some((b) => hit(at, b))) out.push(words + ': a button touches the name');
     /* Furniture stands on the floor line, at 222 of 276. */
     const floor = box(still).top + box(still).height * 222 / 276; if (buttons.some((b) => b.top + 4 < floor)) out.push(words + ': a button covers the furniture');
-    const sign = room.querySelector('.sign'); if (sign) { const s = box(sign); if (buttons.some((b) => hit(s, b))) out.push(words + ': a button touches the open sign'); if (hit(at, s)) out.push(words + ': the open sign touches the name'); if (s.top + 1 < floor) out.push(words + ': the open sign covers the furniture'); }
+    /* Open windows and doors stay inside the room, and do not touch the name. */
+    room.querySelectorAll('.art > .sash, .art > .swing').forEach((l) => { if (getComputedStyle(l).opacity === '0') return; const s = box(l), r = box(room); if (s.left + 2 < r.left || s.right - 2 > r.right) out.push(words + ': an open window or door is cut'); if (hit(at, s)) out.push(words + ': an open window or door touches the name'); });
     if (box(still).height * 168 / 276 < 60) out.push(words + ': the furniture is too small');
     if (box(room).right > box(room.parentElement).right + 1) out.push(words + ': the room is outside its row');
   });
@@ -106,6 +108,7 @@ test('the motion follows the device state', { skip }, async () => {
     return page.evaluate(() => { const room = [...card.shadowRoot.querySelectorAll('.room')].find((r) => r.querySelector('.name').textContent === 'Living Room'); return { moves: [...new Set(card.shadowRoot.getAnimations().filter((a) => room.contains(a.effect.target)).map((a) => a.animationName).filter(Boolean))], look: room.className, style: room.getAttribute('style') }; });
   };
   const num = (x, name) => parseFloat(x.style.match(new RegExp(`--${name}:([\\d.]+)`))[1]), fan = 'fan.living_room_ceiling_fan', tv = 'media_player.living_room_tv', curtain = 'cover.living_room_curtain', ac = 'climate.living_room_ac', speaker = 'media_player.living_room_speaker', lamp = 'light.living_room_floor_lamp';
+  const pane = 'binary_sensor.living_room_right_window'; assert.ok((await after(fan, 'off')).moves.includes('billow'), 'the curtain moves at an open window'); await after(pane, 'off');
   const slow = await after(fan, 'on', { percentage: 20 }), quick = await after(fan, 'on', { percentage: 100 });
   for (const m of ['leaves', 'billow', 'blade']) assert.ok(quick.moves.includes(m), m);
   assert.ok(num(quick, 'turn') < num(slow, 'turn'));
@@ -120,15 +123,24 @@ test('the motion follows the device state', { skip }, async () => {
 test('"reduce motion" stops the moving parts', { skip }, async () => {
   const { page } = await open(14, 'wall', '&layout=wall', { reducedMotion: 'reduce' }); assert.equal(await page.evaluate(() => card.shadowRoot.getAnimations().length), 0); await page.close();
 });
-test('an open door or window gives a sign on the room, and the open ones are first on the room page', { skip }, async () => {
-  const { page, calls } = await open(8, 'computer', '&layout=computer'), sign = (name) => page.evaluate((n) => { const room = [...card.shadowRoot.querySelectorAll('.room')].find((r) => r.querySelector('.name').textContent === n), s = room.querySelector('.sign'); return { label: s && s.getAttribute('aria-label'), sash: room.classList.contains('window-open') }; }, name);
-  const set = async (id, state) => { await page.evaluate(([id, state]) => { home.put(id, state); push(); }, ['binary_sensor.living_room_' + id, state]); await page.waitForTimeout(80); };
-  assert.deepEqual(await sign('Living Room'), { label: 'Living Room: Patio Door, Right Window open', sash: true }); assert.deepEqual(await sign('Kitchen'), { label: null, sash: false });
-  await set('right_window', 'off'); assert.deepEqual(await sign('Living Room'), { label: 'Living Room: Patio Door open', sash: false });
-  await set('left_window', 'unavailable'); await page.evaluate(() => card.go('living_room')); await page.waitForTimeout(80);
-  const rows = () => page.evaluate(() => [...card.shadowRoot.querySelectorAll('.openings li')].map((l) => l.textContent));
-  assert.deepEqual(await rows(), ['Patio DoorOpen', 'Left WindowNo signal', 'Right WindowClosed']);
-  await set('patio_door', 'off'); assert.equal((await sign('Living Room')).label, null); assert.deepEqual(await calls(), []); await page.close();
+test('an open door or window is open in the drawing, in the words at the top, and first on the room page', { skip }, async () => {
+  const { page, calls } = await open(8, 'computer', '&layout=computer'), look = (name) => page.evaluate((n) => [...card.shadowRoot.querySelectorAll('.row .room')].find((r) => r.querySelector('.name').textContent === n).className.match(/\w+-open/g).filter((c) => c !== 'c-open'), name);
+  const top = () => page.evaluate(() => card.shadowRoot.querySelector('.sum').innerText.split('\n').slice(1).join(' ')), set = async (id, state) => { await page.evaluate(([id, state]) => { home.put(id, state); push(); }, ['binary_sensor.' + id, state]); await page.waitForTimeout(80); };
+  assert.deepEqual(await look('Living Room'), ['window-open', 'door-open']); assert.deepEqual(await look('Kitchen'), []); assert.equal(await top(), 'Doors and windows open in 4 rooms');
+  await set('bathroom_window', 'off'); await set('laundry_side_door', 'off'); await set('living_room_patio_door', 'off'); assert.deepEqual(await look('Living Room'), ['window-open']); assert.equal(await top(), 'Windows open in Office and Living Room');
+  await set('living_room_left_window', 'unavailable'); await page.evaluate(() => card.go('living_room')); await page.waitForTimeout(80);
+  assert.deepEqual(await page.evaluate(() => [...card.shadowRoot.querySelectorAll('.openings li')].map((l) => l.textContent)), ['Right WindowOpen', 'Left WindowNo signal', 'Patio DoorClosed']);
+  await set('living_room_right_window', 'off'); await set('office_window', 'off'); assert.equal(await top(), ''); assert.deepEqual(await calls(), []); await page.close();
+});
+test('each drawing shows a door and a window when the room has sensors for them', { skip }, async () => {
+  const { page } = await open(4, 'computer', '&layout=computer');
+  const bad = await page.evaluate(async (pictures) => {
+    const bad = []; for (const p of pictures) {
+      const states = {}, entities = {}; for (const k of ['window', 'door']) { const id = 'binary_sensor.' + k; entities[id] = { entity_id: id, area_id: p }; states[id] = { entity_id: id, state: 'on', attributes: { device_class: k, friendly_name: k } }; }
+      card.setConfig({ layout: 'computer', rows: [[p]], rooms: { [p]: { picture: p } } }); card.hass = { states, entities, areas: { [p]: { area_id: p, name: p } }, devices: {}, language: 'en' }; await new Promise((r) => setTimeout(r, 60));
+      const art = card.shadowRoot.querySelector('.art'), n = [art.querySelectorAll(':scope > .sash').length, art.querySelectorAll(':scope > .swing').length]; if (n[1] !== 1 || n[0] !== (p === 'garden' ? 0 : 2)) bad.push(p + n);
+    } return bad;
+  }, PICTURES); assert.deepEqual(bad, []); await page.close();
 });
 test('a sensor that becomes a door sensor later appears', { skip }, async () => {
   const { page } = await open(4, 'computer', '&layout=computer'), id = 'binary_sensor.bathroom_hatch', found = () => page.evaluate(() => card.rooms.find((r) => r.key === 'bathroom').openings.length);
