@@ -10,6 +10,8 @@ const folds = (x, y, w, h, n, cls) => Array.from({ length: n }, (_, i) => box((x
 
 /* One side of an open curtain. `way` is 1 for the left side and -1 for the right side. */
 const drape = (x, y, h, way) => `M${x} ${y}h${16 * way}q${-2 * way} ${h / 2} ${-10 * way} ${h}h${-6 * way}z`;
+/* An open window: its left half turns into the room. */
+const sash = ([x, y, w, h]) => { const a = w * 0.36, b = h * 0.09; return `<g class="sash"><path d="M${x} ${y}l${a} ${-b}v${h + 2 * b}l${-a} ${-b}z" class="light"/><path d="M${x + 5} ${y + 4}l${a - 9} ${-b * 0.75}v${h - 8 + b * 1.5}l${9 - a} ${-b * 0.75}z" class="glass"/></g>`; };
 const glass = ([x, y, w, h], curtains, breeze) => {
   const X = x + 4, Y = y + 4, W = w - 8, K = h - 8, R = X + W;
   return box(x, y, w, h, 6, 'light') + box(X, Y, W, K, 3, 'glass') + (!curtains ? '' : `
@@ -30,7 +32,7 @@ const layer = (W, [x, y, w, h], cls, inner, style = '') => `<span class="layer $
 /* On the wall and the computer the fan of a room hangs between the name and the temperature, so it never covers them. */
 export const FAN = `<span class="hang" aria-hidden="true"><span class="hung"><svg viewBox="0 0 84 18"><g class="fan"><path d="M42 -300V6" class="line"/>${box(33, 4, 18, 9, 4, 'dark')}<ellipse cx="42" cy="9" rx="42" ry="6" class="dark blur"/></g></svg><span class="layer blades"><svg viewBox="0 0 84 18"><path d="M34 9l-30-4v6zM50 9l30-4v6z" class="dark"/></svg></span></span></span>`;
 
-/* `has` says what the room has: { fan, tv, curtains, lights }. Other parts stay out of the picture. */
+/* `has` says what the room has: { fan, tv, curtains, lights, opens }. Other parts stay out of the picture. */
 export function artHtml(picture, has) {
   const d = drawingOf(picture), W = d.width, layers = []; let glows = 0;
   const parts = {
@@ -48,7 +50,7 @@ export function artHtml(picture, has) {
         /* An open curtain moves a little in the air of the fan. */
         if (has.fan) [['left', X, 1], ['right', M + W2 - 16, -1]].forEach(([side, x, way]) => layers.push(layer(W, [x, Y, 16, K], 'at-open billow ' + side, `<path d="${drape(way > 0 ? x : x + 16, Y, K, way)}" class="cloth"/>`)));
       }
-      return glass(n, has.curtains, has.fan);
+      return glass(n, has.curtains, has.fan) + (has.opens ? sash(n) : '');
     },
     screen: (n) => {
       const [x, y, w, h] = n, r = Math.min(5, h / 7);

@@ -7,6 +7,7 @@ Your home as a picture book, on your Home Assistant dashboard. No floor plan and
 > **This card is in beta.** It works, but you can find faults, and options can change. Your feedback helps: [report a fault, share an idea or ask for a drawing](https://github.com/spsneo/ha-picturebook-card/issues).
 
 - The card finds the lights, fans, AC, curtains, TVs and speakers in each Home Assistant **area**. A room shows only what it has.
+- A sign shows which room has an open door or window. If the drawing has a window, that window opens too.
 - Touch a room to open it. The small bulb button works like the switch by the door.
 - Color means which room. Glow means that a light is on.
 - A thing moves only while it is on.
@@ -89,6 +90,7 @@ Each name in `rows` is an area. Under `rooms`, give options only to the rooms th
 ## If something is wrong
 
 - **A device is not in its room.** Look at its area in Home Assistant. The card shows only devices that have an area. An entity without a unique ID cannot have one.
+- **A door or window sensor is missing.** The card shows a binary sensor only if its type is Door, Window, Garage door or Opening. Open the settings of the entity in Home Assistant, and set **Show as**. Use `hide` for a sensor that is not a room door, such as a fridge door.
 - **"Custom element doesn't exist: picturebook-card".** Reload the browser without its cache. In the app, close the app and open it again.
 - **The card is narrow.** Use a view of the type **Panel (single card)**.
 

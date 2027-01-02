@@ -36,6 +36,8 @@ i{font-style:normal}
 .on .glow{opacity:calc(.42*var(--bright,1))}
 .at-open,.at-sheer,.at-closed{opacity:0}
 .c-open .at-open,.c-sheer .at-sheer,.c-closed .at-closed{opacity:1}
+.sash{opacity:0}
+.window-open .sash{opacity:1}
 .show,.shine{opacity:0}
 .shine,.flicker{fill:#CFE6F7}
 .flicker{opacity:0}
@@ -133,6 +135,8 @@ header b{font-weight:500;line-height:1;letter-spacing:-2px;white-space:nowrap}
 .notes .icon+.icon{position:absolute;opacity:0;right:12px;top:4px}
 .notes .icon+.icon+.icon{right:-4px;top:8px}
 .switches{position:absolute;right:2px;bottom:0;display:flex}
+/* A sign, not a button: a touch goes through it and opens the room. */
+.sign{position:absolute;left:8px;bottom:11px;height:30px;padding:0 5px;display:flex;align-items:center;gap:6px;border-radius:15px;background:var(--text);color:var(--paper);pointer-events:none}
 .sw{width:58px;height:52px;padding:5px 4px}
 .sw>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:13px;background:rgba(255,253,247,.62);color:#4A3E33}
 .night .sw>span{background:rgba(255,255,255,.14);color:#DADCE5}
@@ -190,6 +194,11 @@ header b{font-weight:500;line-height:1;letter-spacing:-2px;white-space:nowrap}
 .choices.tall .t{flex-direction:column;min-height:108px}
 .pane{width:54px;height:63px}
 .q1{fill:var(--q1)}.q2{fill:var(--q2)}.qs{fill:var(--qs)}
+.openings{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:24px;flex:1 1 auto}
+.openings li{display:flex;align-items:center;gap:10px}
+.openings li span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.openings .word{margin-left:auto}
+.openings .is-open,.openings .is-open .word{font-weight:700;color:var(--text)}
 .fanrow{display:flex;align-items:flex-end;gap:14px}
 .speeds{flex:1;display:flex;height:64px}
 .speeds button{flex:1;height:100%;padding:0 3px;display:flex;align-items:flex-end}
@@ -280,6 +289,8 @@ aside .page{flex:1;min-width:0;overflow-y:auto;scrollbar-width:thin}
 .wall .player{flex:1;flex-direction:column;justify-content:space-around}
 .wall .volume{flex:none;width:100%}
 .wall .volume span{font-size:22px}
+/* A long list scrolls inside its box, so that the other controls stay on the page. */
+.wall .openings{flex:1 1 0;min-height:92px;overflow-y:auto;scrollbar-width:none;font-size:18px}
 .wall .toast{position:absolute}
 /* Many controls: two rows of lower boxes, so that nobody must scroll on the wall. */
 .wall .many{--hero:clamp(170px,var(--h) - 580px,220px)}
