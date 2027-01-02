@@ -7,15 +7,16 @@ const cover = (name, pos, kind = 'curtain') => ['cover', name, pos ? 'open' : 'c
 const tv = (on) => ['media_player', 'TV', on ? 'on' : 'off', { device_class: 'tv', volume_level: 0.25, supported_features: 388 }];
 const speaker = (name, on) => ['media_player', name, on ? 'playing' : 'paused', { device_class: 'speaker', volume_level: 0.3, supported_features: 16389 }];
 const warm = (v) => ['sensor', 'Temperature', String(v), { device_class: 'temperature', unit_of_measurement: '°C' }];
+const opens = (name, on, kind = 'window') => ['binary_sensor', name, on ? 'on' : 'off', { device_class: kind }];
 
 export const HOMES = {
   4: {
     title: 'Small flat, 4 rooms',
     config: { rows: [['living_room', 'kitchen'], ['bedroom', 'bathroom']], rooms: { living_room: { picture: 'living', size: 'large' } } },
     areas: {
-      living_room: ['Living Room', [light('Ceiling'), light('Floor Lamp', true), fan('Ceiling Fan'), tv(true), speaker('Shelf Speaker'), cover('Curtain', 100), warm(22)]],
-      kitchen: ['Kitchen', [light('Pendant', true), light('Counter Strip')]],
-      bedroom: ['Bedroom', [light('Ceiling'), light('Left Lamp'), light('Right Lamp'), ac('cool', 23), fan('Fan', 60), cover('Curtain', 0)]],
+      living_room: ['Living Room', [light('Ceiling'), light('Floor Lamp', true), fan('Ceiling Fan'), tv(true), speaker('Shelf Speaker'), cover('Curtain', 100), warm(22), opens('Window', true), opens('Front Door', false, 'door')]],
+      kitchen: ['Kitchen', [light('Pendant', true), light('Counter Strip'), opens('Back Door', true, 'door')]],
+      bedroom: ['Bedroom', [light('Ceiling'), light('Left Lamp'), light('Right Lamp'), ac('cool', 23), fan('Fan', 60), cover('Curtain', 0), opens('Window')]],
       bathroom: ['Bathroom', [light('Ceiling'), light('Mirror')]],
     },
   },
@@ -34,13 +35,13 @@ export const HOMES = {
     title: 'Family house, 8 rooms',
     config: { rows: [['bedroom', 'bathroom', 'office', 'laundry'], ['balcony', 'kitchen', 'dining', 'living_room']], rooms: { living_room: { picture: 'living', size: 'large' }, office: { picture: 'study', color: 'teal' } } },
     areas: {
-      living_room: ['Living Room', [light('Ceiling'), light('Track'), light('Floor Lamp', true), light('Shelf Strip'), light('Sofa Lamp'), ac('off', 22), fan('Ceiling Fan'), cover('Curtain', 100), cover('Sheer', 100), tv(true), speaker('Speaker', true), warm(22)]],
-      kitchen: ['Kitchen', [light('Pendant', true), light('Counter Strip'), light('Spot')]],
+      living_room: ['Living Room', [light('Ceiling'), light('Track'), light('Floor Lamp', true), light('Shelf Strip'), light('Sofa Lamp'), ac('off', 22), fan('Ceiling Fan'), cover('Curtain', 100), cover('Sheer', 100), tv(true), speaker('Speaker', true), warm(22), opens('Left Window'), opens('Right Window', true), opens('Patio Door', true, 'door')]],
+      kitchen: ['Kitchen', [light('Pendant', true), light('Counter Strip'), light('Spot'), opens('Window')]],
       dining: ['Dining Room', [light('Pendant'), light('Wall Lamp'), cover('Blind', 100, 'blind')]],
       bedroom: ['Bedroom', [light('Ceiling'), light('Left Lamp'), light('Right Lamp'), ac('off', 21), fan('Fan', 40), cover('Curtain', 0), speaker('Radio'), warm(19)]],
-      bathroom: ['Bathroom', [light('Ceiling'), light('Mirror'), fan('Exhaust Fan')]],
-      office: ['Office', [light('Ceiling'), light('Desk Lamp', true), ac('heat', 21), tv(false), warm(21)]],
-      laundry: ['Laundry', [light('Ceiling')]],
+      bathroom: ['Bathroom', [light('Ceiling'), light('Mirror'), fan('Exhaust Fan'), opens('Window', true)]],
+      office: ['Office', [light('Ceiling'), light('Desk Lamp', true), ac('heat', 21), tv(false), warm(21), opens('Window', true)]],
+      laundry: ['Laundry', [light('Ceiling'), opens('Side Door', true, 'door')]],
       balcony: ['Balcony', [light('String Lights'), light('Wall Lamp')]],
     },
   },
@@ -51,19 +52,19 @@ export const HOMES = {
       rooms: { living_room: { size: 'large' }, library: { picture: 'living', color: 'violet' } },
     },
     areas: {
-      living_room: ['Living Room', [light('Ceiling', true), light('Floor Lamp', true), light('Left Spot'), light('Right Spot'), light('Shelf Strip'), light('Wall Lamp'), light('Table Lamp'), ac('cool', 23), fan('Ceiling Fan', 40), cover('Curtain', 100), cover('Sheer', 0), tv(false), speaker('Left Speaker'), speaker('Right Speaker'), warm(25)]],
-      kitchen: ['Kitchen', [light('Ceiling'), light('Counter Strip', true), light('Island Pendant', true), fan('Hood')]],
+      living_room: ['Living Room', [light('Ceiling', true), light('Floor Lamp', true), light('Left Spot'), light('Right Spot'), light('Shelf Strip'), light('Wall Lamp'), light('Table Lamp'), ac('cool', 23), fan('Ceiling Fan', 40), cover('Curtain', 100), cover('Sheer', 0), tv(false), speaker('Left Speaker'), speaker('Right Speaker'), warm(25), opens('Left Window'), opens('Middle Window'), opens('Right Window'), opens('Patio Door', true, 'door'), opens('Side Door', false, 'door')]],
+      kitchen: ['Kitchen', [light('Ceiling'), light('Counter Strip', true), light('Island Pendant', true), fan('Hood'), opens('Window', true), opens('Back Door', true, 'door')]],
       dining_room: ['Dining Room', [light('Pendant', true), cover('Curtain', 100)]],
       garden: ['Garden', [light('String Lights', true), light('Path')]],
-      hall: ['Hall', [light('Ceiling')]],
-      study: ['Study', [light('Desk Lamp', true), light('Ceiling'), fan('Fan'), ac('off', 22)]],
+      hall: ['Hall', [light('Ceiling'), opens('Front Door', true, 'door')]],
+      study: ['Study', [light('Desk Lamp', true), light('Ceiling'), fan('Fan'), ac('off', 22), opens('Window', true)]],
       library: ['Library', [light('Reading Lamp'), cover('Curtain', 0)]],
       laundry: ['Laundry', [light('Ceiling')]],
-      garage: ['Garage', [light('Ceiling'), light('Workbench Strip'), cover('Door', 0, 'garage')]],
-      main_bedroom: ['Main Bedroom', [light('Ceiling'), light('Left Lamp', true), light('Right Lamp'), ac('heat', 20), fan('Fan'), cover('Curtain', 0), tv(false), warm(19)]],
-      main_bathroom: ['Main Bathroom', [light('Ceiling'), light('Mirror')]],
+      garage: ['Garage', [light('Ceiling'), light('Workbench Strip'), cover('Door', 0, 'garage'), opens('Door Sensor', false, 'garage_door')]],
+      main_bedroom: ['Main Bedroom', [light('Ceiling'), light('Left Lamp', true), light('Right Lamp'), ac('heat', 20), fan('Fan'), cover('Curtain', 0), tv(false), warm(19), opens('Window')]],
+      main_bathroom: ['Main Bathroom', [light('Ceiling'), light('Mirror'), opens('Window', true)]],
       kids_room: ['Kids Room', [light('Ceiling'), light('Moon Lamp', true), fan('Fan', 20), cover('Curtain', 0), speaker('Story Box', true), warm(21)]],
-      guest_room: ['Guest Room', [light('Ceiling'), light('Wall Lamp'), fan('Fan'), cover('Curtain', 100)]],
+      guest_room: ['Guest Room', [light('Ceiling'), light('Wall Lamp'), fan('Fan'), cover('Curtain', 100), opens('Window', true)]],
       guest_bathroom: ['Guest Bathroom', [light('Ceiling')]],
     },
   },

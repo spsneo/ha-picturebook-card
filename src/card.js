@@ -1,7 +1,7 @@
 import { COLORS, colorCss } from './colors';
 import { readConfig, giveColors, findRooms, watched, guessPicture } from './home';
 import { drawingOf, artHtml } from './drawing';
-import { homeHtml, ICON, lightIcon } from './pages';
+import { homeHtml, floorWidth, ICON, lightIcon } from './pages';
 import { mount } from './template';
 import { STYLE, FONT, VERSION } from './assets';
 
@@ -77,11 +77,11 @@ class PictureBookCard extends HTMLElement {
     const at = (key) => rooms.findIndex((r) => r.key === key);
     if (this.kind !== 'phone') return this.config.rows.map((row) => row.map(at));
     /* Of all ways to break the list into rows, take the one where the rows are most equally full. The order stays. */
-    const full = 480, need = (r) => r.name.length * 9.5 + 30 + (r.temperature || r.acs.length ? 36 : 0) + (r.acs.length ? 37 : 0) + (r.speakers.length ? 25 : 0), best = [{ cost: 0, rows: [] }];
+    const full = 480, need = (r) => r.name.length * 9.5 + 30 + (r.temperature || r.acs.length ? 36 : 0) + (r.acs.length ? 37 : 0) + (r.speakers.length ? 25 : 0), least = (r) => Math.max(need(r), floorWidth(r, true)), best = [{ cost: 0, rows: [] }];
     rooms.forEach((_, end) => {
       let sum = 0, wide = 0;
       for (let from = end; from >= 0; from -= 1) {
-        sum += rooms[from].weight; wide += need(rooms[from]); if (from < end && (sum > 560 || wide > 370)) break;
+        sum += rooms[from].weight; wide += least(rooms[from]); if (from < end && (sum > 560 || wide > 370)) break;
         const cost = best[from].cost + Math.min(1, Math.abs(sum - full) / full) ** 2;
         if (!best[end + 1] || cost < best[end + 1].cost) best[end + 1] = { cost, rows: [...best[from].rows, rooms.slice(from, end + 1).map((r, i) => from + i)] };
       }
@@ -92,10 +92,10 @@ class PictureBookCard extends HTMLElement {
   build() {
     const phone = this.kind === 'phone';
     const rooms = this.rooms.map((r) => {
-      const { width } = drawingOf(r.picture), has = { fan: r.fans.length, aside: phone && r.acs.length, tv: r.tvs.length, curtains: r.curtains, lights: r.lights.length }, art = artHtml(r.picture, has);
+      const { width } = drawingOf(r.picture), has = { fan: r.fans.length, aside: phone && r.acs.length, tv: r.tvs.length, curtains: r.curtains, lights: r.lights.length, opens: r.openings.some((o) => o.window) }, art = artHtml(r.picture, has);
       return { ...r, width, weight: Math.round(width * r.grow), art, tileArt: phone ? art : artHtml(r.picture, { ...has, noFan: 1 }) };
     });
-    const shape = phone + rooms.map((r) => [r.key, r.weight, r.art.length, !!r.fans.length, !!r.lights.length, !!r.acs.length, !!r.speakers.length, !!r.temperature, r.name]).join();
+    const shape = phone + rooms.map((r) => [r.key, r.weight, r.art.length, !!r.fans.length, !!r.lights.length, !!r.acs.length, !!r.speakers.length, !!r.temperature, floorWidth(r, phone), r.name]).join();
     if (shape === this.built) return; this.built = shape;
     const rows = this.rowsFor(rooms); this.show = mount(this.stage, homeHtml(rooms, rows, phone)); this.stage.style.setProperty('--rows', rows.length);
     /* On a computer a room opens on the side away from the room that you click. */
@@ -174,6 +174,7 @@ class PictureBookCard extends HTMLElement {
     return { mode, heat: mode === 'heat' || (mode !== 'cool' && runs === 'heat'), cool: mode === 'cool' || (mode !== 'heat' && runs === 'cool'), moving: runs === 'heat' ? ' heating' : runs === 'cool' ? ' cooling' : '' };
   }
   curtain(r) { const c = r.curtains; if (!c) return 'open'; const low = (ids) => ids.length && ids.reduce((a, id) => a + this.position(id), 0) / ids.length < 50; return low(c.main) ? 'closed' : low(c.sheer) ? 'sheer' : 'open'; }
+  openNow(r) { return r.openings.filter((o) => this.val(o.id) === 'on'); }
   gliding(r) { const c = r.curtains; return !!c && [...c.main, ...c.sheer].some((id) => this.want[id] || ['opening', 'closing'].includes(this.val(id))); }
   /* How fast and how strong things move: fan speed, light brightness, AC work and speaker volume. */
   pace(r, lit, fans) {
@@ -185,23 +186,30 @@ class PictureBookCard extends HTMLElement {
   }
   room(r, i) {
     const lit = r.lights.filter((l) => this.isOn(l.id)), on = lit.length > 0, fans = r.fans.filter((f) => this.isOn(f.id)), ac = r.acs.map((a) => this.climate(a.id)).find((a) => a.heat || a.cool) || {};
-    const warm = r.temperature ? parseFloat(this.val(r.temperature)) : r.acs.length ? parseFloat(this.att(r.acs[0].id, 'current_temperature')) : NaN, tvs = r.tvs.filter((x) => this.tvOn(x.id));
+    const warm = r.temperature ? parseFloat(this.val(r.temperature)) : r.acs.length ? parseFloat(this.att(r.acs[0].id, 'current_temperature')) : NaN, tvs = r.tvs.filter((x) => this.tvOn(x.id)), open = this.openNow(r), windowOpen = open.some((o) => o.window), doorOpen = open.some((o) => !o.window);
     return {
       name: r.name, label: 'Open ' + r.name, on, lit, heat: !!ac.heat, cool: !!ac.cool, temp: Number.isFinite(warm) ? Math.round(warm) + '°' : '', music: r.speakers.some((s) => this.see(s.id, this.val(s.id)) === 'playing'),
-      cls: `room k-${this.colors[i]} c-${this.curtain(r)}${on ? ' on' : ''}${fans.length ? ' fan-on' : ''}${tvs.length ? ' tv-on' : ''}${tvs.length && tvs.every((x) => ['paused', 'idle'].includes(this.val(x.id))) ? ' tv-still' : ''}${this.gliding(r) ? ' gliding' : ''}${ac.moving || ''}`,
+      cls: `room k-${this.colors[i]} c-${this.curtain(r)}${on ? ' on' : ''}${fans.length ? ' fan-on' : ''}${tvs.length ? ' tv-on' : ''}${tvs.length && tvs.every((x) => ['paused', 'idle'].includes(this.val(x.id))) ? ' tv-still' : ''}${this.gliding(r) ? ' gliding' : ''}${windowOpen ? ' window-open' : ''}${ac.moving || ''}`,
+      isOpen: open.length > 0, windowOpen, doorOpen, openLabel: `${r.name}: ${open.map((o) => o.name).join(', ')} open`,
       pace: this.pace(r, lit, fans), enter: () => this.go(r.key),
       bulbCls: on ? 'sw up' : 'sw', bulbLabel: r.name + ' lights', bulb: () => (on ? this.setLights(lit.map((l) => l.id), false) : this.setLights(r.entry, true)),
       fanOn: fans.length > 0, fanCls: fans.length ? 'sw up' : 'sw', fanLabel: r.name + ' fan', fanFlip: () => (fans.length ? fans.forEach((f) => this.setFan(f, 0)) : r.fans.forEach((f) => this.setFan(f, true))),
     };
   }
+  /* Door and window sensors: the open ones first. */
+  openings(r) {
+    const open = this.openNow(r), silent = r.openings.filter((o) => this.away(o.id)), some = (f) => r.openings.some(f), rest = r.openings.filter((o) => !open.includes(o) && !silent.includes(o));
+    return { title: !some((o) => !o.window) ? 'Windows' : some((o) => o.window) ? 'Doors and windows' : 'Doors', word: open.length ? open.length + ' open' : silent.length ? 'No signal' : 'All closed',
+      list: [...open, ...silent, ...rest].map((o) => ({ name: o.name, icon: o.window ? ICON.window : ICON.door, word: open.includes(o) ? 'Open' : silent.includes(o) ? 'No signal' : 'Closed', cls: open.includes(o) ? 'is-open' : silent.includes(o) ? 'gone' : '' })) };
+  }
   page(r, v, i) {
     const word = (id, text) => (this.away(id) ? 'No signal' : text), c = r.curtains, at = this.curtain(r), all = c ? [...c.main, ...c.sheer] : [];
     const part = c && c.main.some((id) => { const p = this.position(id); return p > 5 && p < 95; }), none = c && c.main.every((id) => this.away(id));
-    const boxes = r.acs.length + r.fans.length + (c ? 1 : 0) + r.tvs.length + r.speakers.length;
+    const boxes = r.acs.length + r.fans.length + (c ? 1 : 0) + r.tvs.length + r.speakers.length + (r.openings.length ? 1 : 0);
     const volume = (m) => this.see(m.id + '#', Math.round((this.att(m.id, 'volume_level') || 0) * 100));
     return {
-      ...v, cls: `page ${v.cls}${boxes > 4 || r.lights.length > 7 ? ' many' : ''}`, cols: boxes > 4 ? Math.ceil(boxes / 2) : Math.max(boxes, 2), ['is' + i]: true, hasLights: r.lights.length > 0, noLights: !r.lights.length, more: !!(r.acs.length || r.fans.length || c || r.tvs.length || r.speakers.length),
-      hint: !r.area ? `Home Assistant has no area for "${r.key}". Add "area:" to this room in the card's YAML.` : r.lights.length || r.acs.length || r.fans.length || c || r.tvs.length || r.speakers.length ? '' : `No lights, fans, AC, curtains, TV or speakers are in the area "${r.name}".`,
+      ...v, cls: `page ${v.cls}${boxes > 4 || r.lights.length > 7 ? ' many' : ''}`, cols: boxes > 4 ? Math.ceil(boxes / 2) : Math.max(boxes, 2), ['is' + i]: true, hasLights: r.lights.length > 0, noLights: !r.lights.length, more: !!(r.acs.length || r.fans.length || c || r.tvs.length || r.speakers.length || r.openings.length),
+      hint: !r.area ? `Home Assistant has no area for "${r.key}". Add "area:" to this room in the card's YAML.` : r.lights.length || r.acs.length || r.fans.length || c || r.tvs.length || r.speakers.length || r.openings.length ? '' : `No lights, fans, AC, curtains, TV, speakers, or door and window sensors are in the area "${r.name}".`,
       allCls: 'all ' + (v.on ? 'turn-off' : 'turn-on'), allText: v.on ? 'Turn all off' : 'Turn on', count: v.on ? `${v.lit.length} of ${r.lights.length} on` : r.entry.map((id) => (r.lights.find((l) => l.id === id) || { name: 'Entry light' }).name).join(' + '),
       lights: r.lights.map((l) => { const on = this.isOn(l.id); return { name: l.name, on, icon: lightIcon(l.name), cls: t(on, 'lit', this.away(l.id)), flip: () => this.setLights([l.id], !on) }; }),
       acs: r.acs.map((a) => {
@@ -215,6 +223,7 @@ class PictureBookCard extends HTMLElement {
       }),
       curtains: c && { word: none ? 'No signal' : this.gliding(r) ? 'Moving' : part ? 'Partly open' : { open: 'Open', sheer: 'Sheer', closed: 'Closed' }[at], hasSheer: c.sheer.length > 0, c0: t(!none && at === 'open'), c1: t(!none && at === 'sheer'), c2: t(!none && at === 'closed'),
         open: () => this.move(all, true), half: () => { this.move(c.main, true); this.move(c.sheer, false); }, close: () => this.move(c.main, false) },
+      openings: r.openings.length > 0 && this.openings(r),
       media: [...r.tvs, ...r.speakers].map((m) => {
         const on = m.tv ? this.tvOn(m.id) : this.see(m.id, this.val(m.id)) === 'playing', v2 = volume(m);
         return { name: m.name, on, word: word(m.id, m.tv ? (on ? 'On' : 'Off') : on ? 'Playing' : this.val(m.id) === 'off' ? 'Off' : 'Paused'), label: `${m.name}: ${m.tv ? (on ? 'turn off' : 'turn on') : on ? 'pause' : 'play'}`, icon: m.tv ? ICON.power : on ? ICON.pause : ICON.play, iconCls: 'icon' + (m.tv ? '' : ' solid'), cls: t(on, 'lit') + ' round big',

@@ -77,6 +77,8 @@ const nameOf = (hass, id, area, other) => {
 };
 
 const CURTAIN = ['curtain', 'blind', 'shade', 'shutter', 'drapery'];
+/* Sensors that say open or closed. "opening" can be a door or a window: the name decides. */
+const OPENING = ['window', 'door', 'garage_door', 'opening'];
 const can = (s, bit) => !!((s.attributes.supported_features || 0) & bit);
 
 export function findRooms(hass, config) {
@@ -106,16 +108,20 @@ export function findRooms(hass, config) {
     const sheer = covers.filter((c) => /(^|\W)(sheer|voile|net)(\W|$)/i.test(c.name)), main = covers.filter((c) => !sheer.includes(c));
     const curtains = covers.length ? (main.length ? { main: main.map((c) => c.id), sheer: sheer.map((c) => c.id) } : { main: sheer.map((c) => c.id), sheer: [] }) : null;
     const media = of('media_player').map((id) => ({ ...named(id, 'Speaker'), volume: can(state(id), 4), tv: attr(id).device_class === 'tv' || (!attr(id).device_class && /(^|\W)(tv|television)(\W|$)/i.test(nameOf(hass, id, area, ''))) }));
+    const contacts = of('binary_sensor').filter((id) => OPENING.includes(attr(id).device_class));
+    /* A group repeats sensors that are already in the room. */
+    const openings = contacts.filter((id) => { const m = list(attr(id).entity_id); return !m.length || !m.every((x) => contacts.includes(x)); })
+      .map((id) => { const kind = attr(id).device_class, n = nameOf(hass, id, area, ''), window = kind === 'window' || (kind === 'opening' && /window|skylight/i.test(n)); return { id, name: n || (window ? 'Window' : 'Door'), window }; });
     const warm = (area && area.temperature_entity_id) || of('sensor').find((id) => attr(id).device_class === 'temperature');
     return {
       key: room.key, picture: room.picture, grow: room.grow, area: area ? area.area_id : null, name: room.name || (area && area.name) || title(room.key),
-      lights, entry, fans, acs, curtains, tvs: media.filter((m) => m.tv), speakers: media.filter((m) => !m.tv), temperature: warm && state(warm) ? warm : null,
+      lights, entry, fans, acs, curtains, tvs: media.filter((m) => m.tv), speakers: media.filter((m) => !m.tv), openings, temperature: warm && state(warm) ? warm : null,
     };
   });
 }
 
 /* Every entity that can change the picture. */
 export const watched = (rooms) => [...new Set(rooms.flatMap((r) => [
-  ...[r.lights, r.fans, r.acs, r.tvs, r.speakers].flat().map((x) => x.id), ...r.entry,
+  ...[r.lights, r.fans, r.acs, r.tvs, r.speakers, r.openings].flat().map((x) => x.id), ...r.entry,
   ...(r.curtains ? [...r.curtains.main, ...r.curtains.sheer] : []), ...(r.temperature ? [r.temperature] : []),
 ]))];

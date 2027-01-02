@@ -41,7 +41,7 @@ Put each part on the line where it belongs, from back to front.
 | Part | Numbers | When the card draws it |
 | --- | --- | --- |
 | `[[fan x]]` | center | The room has a fan |
-| `[[window x y w h]]` | outer frame | Always. The curtains show only if the room has curtains |
+| `[[window x y w h]]` | outer frame | Always. The curtains show only if the room has curtains. The left half opens while a window sensor of the room says open. Keep a little space free on the left |
 | `[[tv x y w h]]` | outer frame | The room has a TV |
 | `[[screen x y w h]]` | outer frame | Always. The picture on it shows only while a TV is on |
 | `[[glow x y r]]` or `[[glow M88 102L38 222H186z]]` | circle or path | A light is on |
