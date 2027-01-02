@@ -7,7 +7,7 @@ Your home as a picture book, on your Home Assistant dashboard. No floor plan and
 > **This card is in beta.** It works, but you can find faults, and options can change. Your feedback helps: [report a fault, share an idea or ask for a drawing](https://github.com/spsneo/ha-picturebook-card/issues).
 
 - The card finds the lights, fans, AC, curtains, TVs and speakers in each Home Assistant **area**. A room shows only what it has.
-- A sign shows which room has an open door or window. If the drawing has a window, that window opens too.
+- Doors and windows open in the drawing when your sensors say so. A room with a door sensor gets a door, and a room with a window sensor gets a window.
 - Touch a room to open it. The small bulb button works like the switch by the door.
 - Color means which room. Glow means that a light is on.
 - A thing moves only while it is on.

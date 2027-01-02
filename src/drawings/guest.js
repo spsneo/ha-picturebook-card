@@ -1,6 +1,8 @@
 export default {
   width: 264,
   color: 'terracotta',
+  /* A window that opens needs room on both sides. */
+  swap: { window: ['[[window 76 62 92 56]]', '[[window 68 62 84 56]]'] },
   art: `
     [[fan 128]]
     [[window 76 62 92 56]]

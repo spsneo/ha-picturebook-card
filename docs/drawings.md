@@ -41,9 +41,18 @@ Put each part on the line where it belongs, from back to front.
 | Part | Numbers | When the card draws it |
 | --- | --- | --- |
 | `[[fan x]]` | center | The room has a fan |
-| `[[window x y w h]]` | outer frame | Always. The curtains show only if the room has curtains. The left half opens while a window sensor of the room says open. Keep a little space free on the left |
+| `[[window x y w h]]` | outer frame | Always. The curtains show only if the room has curtains. With a window sensor, the two halves open to the sides: keep about 22 units free on each side |
+| `[[door x y w h]]` | outer frame | Always. It opens with a door sensor |
+| `[[roller x y w h]]` | the door | A garage door. It goes up with a garage door sensor |
 | `[[tv x y w h]]` | outer frame | The room has a TV |
 | `[[screen x y w h]]` | outer frame | Always. The picture on it shows only while a TV is on |
 | `[[glow x y r]]` or `[[glow M88 102L38 222H186z]]` | circle or path | A light is on |
+
+## Doors and windows
+
+A drawing without a `door` or a `window` needs no work: when the room has a sensor for it, the card puts one to the right of the furniture, and the room becomes wider.
+
+- `swap: { window: [old, new] }` changes a part of the art when the room has a window sensor. The kitchen uses it to put a window in the place of the cupboard.
+- `gate: true` gives a gate in a fence, not a door.
 
 `repeat: true` draws the art again on each side. Use it for a drawing without edges, such as a fence.

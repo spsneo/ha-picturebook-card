@@ -10,8 +10,8 @@ i{font-style:normal}
 .stage{font-family:Figtree,system-ui,sans-serif;font-weight:500}
 
 /* ---- colors ---- */
-.day{--sky:#D9E4E1;--ground:#E2D3B8;--hill:#E8DCC5;--paper:#FCF9F3;--text:#2A221B;--quiet:#5A4E41;--tile:#EDE4D6;--card:#F3ECE0;--inner:#E1D3BD;--sel:#6A5946;--selText:#FFF;--faint:rgba(42,34,27,.09);--q1:#FFFDF8;--q2:#A8967A;--qs:#A9CBD4}
-.night{--sky:#1B2233;--ground:#2B2E3C;--hill:#242838;--paper:#0F1117;--text:#F3EEE6;--quiet:#B4B7C2;--tile:#262A36;--card:#1A1D26;--inner:#343A4B;--sel:#D3D7E3;--selText:#12141B;--faint:rgba(243,238,230,.13);--q1:#D9DCE6;--q2:#868DA3;--qs:#31406A}
+.day{--sky:#D9E4E1;--ground:#E2D3B8;--hill:#E8DCC5;--paper:#FCF9F3;--text:#2A221B;--quiet:#5A4E41;--tile:#EDE4D6;--card:#F3ECE0;--inner:#E1D3BD;--sel:#6A5946;--selText:#FFF;--faint:rgba(42,34,27,.09);--q1:#FFFDF8;--q2:#A8967A;--qs:#A9CBD4;--out:#9FD3EE;--green:#7DB586;--beyond:#FFF3CF}
+.night{--sky:#1B2233;--ground:#2B2E3C;--hill:#242838;--paper:#0F1117;--text:#F3EEE6;--quiet:#B4B7C2;--tile:#262A36;--card:#1A1D26;--inner:#343A4B;--sel:#D3D7E3;--selText:#12141B;--faint:rgba(243,238,230,.13);--q1:#D9DCE6;--q2:#868DA3;--qs:#31406A;--out:#2B4180;--green:#1E3350;--beyond:#8B93AD}
 /* Day, no light on: pale colors come from colors.js. Night, no light on: dark, but you can still read it. */
 .day .room{--ink:#3E342B;--glass:#C9DEE2;--cloth:#FFFDF7;--fold:var(--floor)}
 .night .room{--wall:#2C3140;--dark:#4A5165;--light:#575E74;--main:#5F667C;--pop:#50576C;--floor:#373D4D;--ink:#D0D3DD;--glass:#394770;--cloth:#6A7188;--fold:#4A5165;--leaf:#4A5165}
@@ -27,7 +27,7 @@ i{font-style:normal}
 .ac .open .art{left:max(calc(var(--unit)*var(--w)/2),50% - 34px)}
 .still{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .still *{transition:fill .5s,opacity .5s}
-.dark{fill:var(--dark)}.light{fill:var(--light)}.still .main{fill:var(--main)}.pop{fill:var(--pop)}.floor{fill:var(--floor)}.glass{fill:var(--glass)}.plant{fill:var(--leaf)}.lamp{fill:var(--light)}
+.dark{fill:var(--dark)}.light{fill:var(--light)}.still .main,.layer .main{fill:var(--main)}.pop{fill:var(--pop)}.floor{fill:var(--floor)}.glass{fill:var(--glass)}.plant{fill:var(--leaf)}.lamp{fill:var(--light)}
 .tint{fill:var(--wall);opacity:.55}
 .line{stroke:var(--dark);stroke-width:2.5;fill:none}
 .cloth{fill:var(--cloth)}.net{fill:var(--cloth);opacity:.6}.fold{fill:var(--fold)}
@@ -36,8 +36,16 @@ i{font-style:normal}
 .on .glow{opacity:calc(.42*var(--bright,1))}
 .at-open,.at-sheer,.at-closed{opacity:0}
 .c-open .at-open,.c-sheer .at-sheer,.c-closed .at-closed{opacity:1}
-.sash{opacity:0}
-.window-open .sash{opacity:1}
+.view,.sash,.spill{opacity:0}
+.window-open .view,.window-open .sash{opacity:1}
+.door-open .spill{opacity:.3}
+.out{fill:var(--out)}.hill{fill:var(--green)}.through,.spill{fill:var(--beyond)}
+/* Windows and doors turn on their hinges. */
+.window-open .sash.left{transform:perspective(240cqh) rotateY(-116deg)}
+.window-open .sash.right{transform:perspective(240cqh) rotateY(116deg)}
+.door-open .swing{transform:perspective(200cqh) rotateY(-62deg)}
+.roller{transform-box:fill-box;transform-origin:50% 0}
+.roller-open .roller{transform:scaleY(.12)}
 .show,.shine{opacity:0}
 .shine,.flicker{fill:#CFE6F7}
 .flicker{opacity:0}
@@ -68,8 +76,10 @@ i{font-style:normal}
 .tv-on:not(.tv-still) .evening{animation:evening 14s ease-in-out infinite;will-change:opacity}
 .tv-on:not(.tv-still) .flicker{animation:flicker 5s linear infinite;will-change:opacity}
 .fan-on .leaves{animation:leaves calc(var(--turn)*5) ease-in-out var(--d) infinite;will-change:transform}
-.fan-on.c-open:not(.gliding) .billow{animation:billow calc(var(--turn)*6) ease-in-out infinite;will-change:transform}
-.fan-on .billow.right{animation-delay:-1.1s!important}
+.fan-on.c-open:not(.gliding) .billow,.window-open.c-open:not(.gliding) .billow{animation:billow calc(var(--turn)*6) ease-in-out infinite;will-change:transform}
+.billow.right{animation-delay:-1.1s!important}
+.sash{transition:transform 1.3s cubic-bezier(.3,.1,.2,1),opacity 0s 1.2s}.window-open .sash{transition:transform 1.3s cubic-bezier(.3,.1,.2,1),opacity 0s}
+.swing,.roller{transition:transform 1.3s cubic-bezier(.3,.1,.2,1)}
 .slide{transition:transform 6s ease-in-out,opacity .4s}
 .gliding .slide{will-change:transform}
 .heating .waves i{animation:up var(--work) linear infinite}
@@ -108,6 +118,7 @@ aside{animation:drawer .22s cubic-bezier(.2,.8,.3,1)}
 .stars{position:absolute;left:50%;top:0;width:400px;height:120px;transform:translateX(-50%);fill:none;stroke:#F4E6BF;stroke-width:3.5;stroke-linecap:round}
 header{position:relative;display:flex;align-items:center;gap:14px}
 header span{display:block;color:var(--quiet);font-size:17px;line-height:22px}
+header .sum i{display:block}
 header .sum{color:var(--text);font-weight:600}
 header b{font-weight:500;line-height:1;letter-spacing:-2px;white-space:nowrap}
 .clock,.date{display:none}
@@ -135,8 +146,6 @@ header b{font-weight:500;line-height:1;letter-spacing:-2px;white-space:nowrap}
 .notes .icon+.icon{position:absolute;opacity:0;right:12px;top:4px}
 .notes .icon+.icon+.icon{right:-4px;top:8px}
 .switches{position:absolute;right:2px;bottom:0;display:flex}
-/* A sign, not a button: a touch goes through it and opens the room. */
-.sign{position:absolute;left:8px;bottom:11px;height:30px;padding:0 5px;display:flex;align-items:center;gap:6px;border-radius:15px;background:var(--text);color:var(--paper);pointer-events:none}
 .sw{width:58px;height:52px;padding:5px 4px}
 .sw>span{display:flex;align-items:center;justify-content:center;width:100%;height:100%;border-radius:13px;background:rgba(255,253,247,.62);color:#4A3E33}
 .night .sw>span{background:rgba(255,255,255,.14);color:#DADCE5}
@@ -193,12 +202,15 @@ header b{font-weight:500;line-height:1;letter-spacing:-2px;white-space:nowrap}
 .choices .t{flex:1;min-width:0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:16px}
 .choices.tall .t{flex-direction:column;min-height:108px}
 .pane{width:54px;height:63px}
+.openings .pane{width:72px;height:63px;overflow:visible}
 .q1{fill:var(--q1)}.q2{fill:var(--q2)}.qs{fill:var(--qs)}
-.openings{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:16px;line-height:24px;flex:1 1 auto}
-.openings li{display:flex;align-items:center;gap:10px}
-.openings li span:first-of-type{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.openings .word{margin-left:auto}
-.openings .is-open,.openings .is-open .word{font-weight:700;color:var(--text)}
+.openings{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:12px 8px}
+.openings li{display:flex;flex-direction:column;align-items:center;min-width:0;text-align:center;font-size:15px;line-height:19px}
+.openings b{max-width:100%;margin-top:6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.openings .word{font-size:15px}
+.openings .is-open .word{font-weight:600;color:var(--text)}
+.openings .panel{fill:var(--room)}
+.is-open .if-closed,.openings li:not(.is-open) .if-open{display:none}
 .fanrow{display:flex;align-items:flex-end;gap:14px}
 .speeds{flex:1;display:flex;height:64px}
 .speeds button{flex:1;height:100%;padding:0 3px;display:flex;align-items:flex-end}
@@ -250,7 +262,7 @@ aside .page{flex:1;min-width:0;overflow-y:auto;scrollbar-width:thin}
 .wall header>div{position:static}
 .wall .date{display:block;font-size:24px;line-height:30px;font-weight:600;color:var(--text)}
 .wall .weather{font-size:20px;line-height:26px}
-.wall .sum{position:absolute;right:12px;top:calc(var(--head)*.5 - 18px);font-size:20px;line-height:28px;max-width:420px;text-align:right}
+.wall .sum{position:absolute;right:12px;top:calc(var(--head)*.5 - 4px);transform:translateY(-50%);font-size:20px;line-height:28px;max-width:420px;text-align:right}
 .wall .stagebox{flex:1;min-height:0;display:flex}
 .wall .plan{flex:1;min-width:0;border-radius:14px}
 .wall .row{flex:1 1 0}
@@ -290,7 +302,9 @@ aside .page{flex:1;min-width:0;overflow-y:auto;scrollbar-width:thin}
 .wall .volume{flex:none;width:100%}
 .wall .volume span{font-size:22px}
 /* A long list scrolls inside its box, so that the other controls stay on the page. */
-.wall .openings{flex:1 1 0;min-height:92px;overflow-y:auto;scrollbar-width:none;font-size:18px}
+.wall .openings{flex:1 1 0;min-height:112px;align-content:center;overflow-y:auto;scrollbar-width:none}
+.wall .openings .pane{width:84px;height:73px}
+.wall .many .wide-box{grid-column:span 2}
 .wall .toast{position:absolute}
 /* Many controls: two rows of lower boxes, so that nobody must scroll on the wall. */
 .wall .many{--hero:clamp(170px,var(--h) - 580px,220px)}
